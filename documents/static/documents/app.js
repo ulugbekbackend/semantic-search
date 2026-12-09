@@ -149,7 +149,9 @@ async function runSearch(event) {
     return;
   }
   saveToHistory(query);
-  showMessage(data.message || `${data.results.length} ta natija (${data.took_ms} ms)`);
+  const info = `${data.results.length} ta natija (${data.took_ms} ms)`;
+  const fixed = data.corrected_query ? `«${data.corrected_query}» deb tushunildi (imlo tuzatildi). ` : "";
+  showMessage(data.message || fixed + info);
   resultsList.append(...data.results.map(makeResultCard));
 }
 

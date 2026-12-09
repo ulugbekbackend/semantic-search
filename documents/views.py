@@ -8,7 +8,7 @@ from django.views.generic import ListView
 
 from .forms import calculate_sha256, validate_pdf
 from .models import Document
-from .services.search import search
+from .services.search import search_with_correction
 
 
 class IndexView(ListView):
@@ -112,9 +112,13 @@ class SearchView(View):
 
         document_ids = [int(item) for item in request.GET.get("docs", "").split(",") if item.isdigit()]
         started = time.perf_counter()
-        results = search(query, document_ids=document_ids or None)
+        results, corrected = search_with_correction(query, document_ids=document_ids or None)
         took_ms = round((time.perf_counter() - started) * 1000)
-        return JsonResponse({"results": [self.serialize(result) for result in results], "took_ms": took_ms})
+        return JsonResponse({
+            "results": [self.serialize(result) for result in results],
+            "took_ms": took_ms,
+            "corrected_query": corrected,  # imlo tuzatilgan bo'lsa, qaysi matn bilan qidirilgani
+        })
 
     @staticmethod
     def serialize(result):

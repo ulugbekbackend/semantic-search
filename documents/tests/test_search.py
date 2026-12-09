@@ -7,7 +7,16 @@ from django.test import SimpleTestCase, TestCase
 from documents.models import Chunk, Document
 from documents.services import search as search_module
 from documents.services.embedder import get_embedder
-from documents.services.search import calibrate, lexical_score, make_snippet, search
+from documents.services.search import (
+    calibrate,
+    correct_query,
+    lexical_score,
+    make_snippet,
+    search,
+    search_with_correction,
+    spelling_key,
+    within_one_edit,
+)
 from documents.services.text_norm import normalize_for_index, stem, tokenize
 
 MODEL_EXISTS = (settings.SEARCH_MODEL_DIR / "model.onnx").exists()
@@ -188,3 +197,80 @@ class RealModelSearchTest(TestCase):
         add_document("kitob", [(n + 1, text, vectors[n]) for n, text in enumerate(texts)])
         results = search("o'rtacha oylik maosh qanday hisoblanadi")
         self.assertEqual(results[0].page, 1)
+
+
+class SpellingHelpersTest(SimpleTestCase):
+    def test_spelling_key_ignores_apostrophe_x_h_and_double_letters(self):
+        self.assertEqual(spelling_key("xaqqi"), spelling_key("haqi"))
+        self.assertEqual(spelling_key("ta'til"), spelling_key("tatil"))
+        self.assertEqual(spelling_key("o'qituvchi"), spelling_key("oqituvchi"))
+
+    def test_within_one_edit(self):
+        self.assertTrue(within_one_edit("bushatish", "boshatish"))  # almashgan harf
+        self.assertTrue(within_one_edit("hisoblash", "hisoblsh"))  # tushib qolgan harf
+        self.assertTrue(within_one_edit("hisoblash", "hisobllash"))  # ortiqcha harf
+        self.assertTrue(within_one_edit("hisob", "hisobi"))  # oxirida qo'shilgan
+        self.assertFalse(within_one_edit("hisoblash", "hisobot"))
+        self.assertFalse(within_one_edit("abcdef", "abxyef"))  # ikki harf farq
+
+
+class CorrectQueryTest(SearchTestCase):
+    def setUp(self):
+        super().setUp()
+        text = "ish haqi hisoblash tartibi ta'til muddati bo'shatish ish haqi hisoblash ta'til bo'shatish"
+        add_document("kitob", [(1, text, EXACT), (2, text, CLOSE)])
+        self.index = search_module.get_index()
+
+    def correct(self, query):
+        return correct_query(query, self.index)
+
+    def test_x_instead_of_h_and_double_q(self):
+        self.assertEqual(self.correct("ish xaqqi"), "ish haqi")
+
+    def test_missing_apostrophe(self):
+        self.assertEqual(self.correct("yillik tatil"), "yillik ta'til")
+
+    def test_one_letter_typo_in_long_word(self):
+        self.assertEqual(self.correct("bushatish tartibi"), "bo'shatish tartibi")
+
+    def test_words_in_documents_are_not_changed(self):
+        self.assertEqual(self.correct("ish haqi hisoblash"), "ish haqi hisoblash")
+
+    def test_word_with_other_suffix_is_not_changed(self):
+        self.assertEqual(self.correct("hisoblanishi"), "hisoblanishi")  # stem "hisob" hujjatda bor
+
+    def test_valid_word_missing_from_documents_is_not_changed(self):
+        self.assertEqual(self.correct("futbol natijasi"), "futbol natijasi")
+
+    def test_short_words_and_numbers_are_not_changed(self):
+        self.assertEqual(self.correct("osh 47-modda"), "osh 47-modda")
+
+    def test_no_wrong_one_letter_fix_in_short_word(self):
+        # "qancha" hujjatda yo'q, lekin "barcha" ga o'xshab ketadi: tuzatilmasligi kerak
+        self.assertEqual(self.correct("qancha"), "qancha")
+
+    def test_word_with_apostrophe_is_not_changed(self):
+        # "bo'shatish" hujjatda bor, lekin foydalanuvchi apostrofni ataylab yozgan so'zga tegilmaydi
+        self.assertEqual(self.correct("tartib o'yini"), "tartib o'yini")
+
+    def test_cyrillic_typo_is_corrected_to_latin_word(self):
+        self.assertEqual(self.correct("ишҳақи"), "ишҳақи")  # bitta so'z bo'lib qolgan: hujjatda yo'q, yaqini ham yo'q
+        self.assertEqual(self.correct("хаққи"), "haqi")
+
+    def test_other_text_is_kept(self):
+        self.assertEqual(self.correct("Ish, xaqqi?"), "Ish, haqi?")
+
+
+class SearchWithCorrectionTest(SearchTestCase):
+    def test_returns_corrected_query_and_finds_results(self):
+        add_document("kitob", [(1, "ish haqi hisoblash tartibi shartnomada yoziladi", EXACT)] * 2 +
+                     [(2, "ish haqi maosh ish haqi", CLOSE)])
+        results, corrected = search_with_correction("ish xaqqi")
+        self.assertEqual(corrected, "ish haqi")
+        self.assertTrue(results)
+
+    def test_correct_query_gives_none(self):
+        add_document("kitob", [(1, "ish haqi hisoblash", EXACT), (2, "ish haqi maosh", CLOSE)])
+        results, corrected = search_with_correction("ish haqi")
+        self.assertIsNone(corrected)
+        self.assertTrue(results)

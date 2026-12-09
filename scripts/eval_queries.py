@@ -18,7 +18,7 @@ import django  # noqa: E402
 django.setup()
 
 from documents.models import Document  # noqa: E402
-from documents.services.search import search  # noqa: E402
+from documents.services.search import search, search_with_correction  # noqa: E402
 
 TOP_K = 10  # ilova ko'rsatadigan natijalar soni (SEARCH_TOP_K bilan bir xil)
 
@@ -51,9 +51,12 @@ def short_text(result, length=60):
     return text[:length].replace("|", "/")
 
 
-def print_query_table(query, results, show):
+def print_query_table(query, results, show, corrected=None):
     print(f"\n### {query['text']}\n")
-    print(f"Turi: {query['type']} · to'g'ri sahifalar: {query['expected_pages'][0]}–{query['expected_pages'][-1]}\n")
+    print(f"Turi: {query['type']} · to'g'ri sahifalar: {query['expected_pages'][0]}–{query['expected_pages'][-1]}")
+    if corrected:
+        print(f"\nImlo tuzatildi: «{corrected}» deb qidirildi.")
+    print()
     print("| # | Fayl | Sahifa | Foiz | Ma'no | So'z | To'g'rimi | Parcha |")
     print("|---|------|--------|------|-------|------|-----------|--------|")
     for rank, result in enumerate(results[:show], start=1):
@@ -67,8 +70,8 @@ def print_query_table(query, results, show):
 def evaluate_queries(queries, document_ids, show):
     ranks, relevant_top_dense = [], []
     for query in queries:
-        results = search(query["text"], top_k=TOP_K, document_ids=document_ids)
-        print_query_table(query, results, show)
+        results, corrected = search_with_correction(query["text"], top_k=TOP_K, document_ids=document_ids)
+        print_query_table(query, results, show, corrected)
         ranks.append(first_hit_rank(results, set(query["expected_pages"])))
         relevant_top_dense.append(results[0].dense)
     return ranks, relevant_top_dense
@@ -85,6 +88,12 @@ def evaluate_noise(noise_queries, document_ids):
         dense_values.append(top.dense)
         print(f"| {text} | {top.score_pct}% | {top.dense:.3f} |")
     return dense_values
+
+
+def print_typo_summary(ranks):
+    found = [rank for rank in ranks if rank]
+    first = sum(1 for rank in found if rank == 1)
+    print(f"\n- Imlo xatosi bo'lgan so'rovlar: {len(ranks)}, top-{TOP_K} da topildi: {len(found)}, birinchi natija to'g'ri: {first}")
 
 
 def print_summary(ranks, relevant_dense, noise_dense):
@@ -114,6 +123,10 @@ def main():
     ranks, relevant_dense = evaluate_queries(data["queries"], document_ids, args.top)
     noise_dense = evaluate_noise(data["noise"], document_ids)
     print_summary(ranks, relevant_dense, noise_dense)
+    if data.get("typos"):
+        print("\n## Imlo xatosi bo'lgan so'rovlar\n")
+        typo_ranks, _ = evaluate_queries(data["typos"], document_ids, args.top)
+        print_typo_summary(typo_ranks)
 
 
 if __name__ == "__main__":

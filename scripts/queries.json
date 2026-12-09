@@ -14,6 +14,11 @@
     {"text": "haftasiga necha soat ishlash mumkin", "type": "sinonim (ish vaqti)", "expected_pages": [105, 106]},
     {"text": "ortiqcha ishlaganlik uchun qo'shimcha haq", "type": "sinonim (ish vaqtidan tashqari ish)", "expected_pages": [109, 110, 146]}
   ],
+  "typos": [
+    {"text": "ortacha oylik maosh qanday xisoblanadi", "type": "imlo xatosi (apostrof tushib qolgan, h o'rniga x)", "expected_pages": [142, 143, 144]},
+    {"text": "yillik tatil necha kun davom etadi", "type": "imlo xatosi (apostrof tushib qolgan)", "expected_pages": [122, 123, 124]},
+    {"text": "xodimni ishdan bushatish tartibi", "type": "imlo xatosi (o o'rniga u)", "expected_pages": [83, 89, 92, 96, 97, 98]}
+  ],
   "noise": [
     "futbol o'yini natijasi",
     "osh tayyorlash retsepti",

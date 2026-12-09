@@ -5,6 +5,7 @@ score = W_DENSE * calibrate(kosinus) + W_LEX * so'z_mosligi,  foiz = round(score
 import math
 import re
 import threading
+from collections import Counter
 from dataclasses import dataclass
 
 import numpy as np
@@ -18,6 +19,9 @@ from .text_norm import normalize_for_index, stem, tokenize
 # Matndagi so'zlar (apostrof ichida bo'lishi mumkin); asl matnda belgilash uchun ishlatiladi
 WORD_RE = re.compile(r"[^\W_]+(?:['ʻʼ‘’`´][^\W_]+)*")
 DUPLICATE_SIMILARITY = 0.8  # bir sahifadagi shundan o'xshash chunklar takror hisoblanadi
+MIN_WORD_LENGTH_FOR_CORRECTION = 4  # bundan qisqa so'zlar tuzatilmaydi
+MIN_LENGTH_FOR_ONE_TYPO = 7  # shu uzunlikdan boshlab 1 harf xatoga yo'l qo'yiladi
+MIN_WORD_FREQUENCY = 2  # hujjatda kamida shuncha uchragan so'zlargina to'g'ri deb hisoblanadi
 
 
 @dataclass
@@ -29,6 +33,8 @@ class SearchIndex:
     document_ids: np.ndarray
     chunk_stems: list  # har chunk uchun so'z stem'lari to'plami
     idf: dict  # stem -> IDF og'irligi
+    words: Counter  # hujjatlardagi so'zlar va ularning soni (imlo xatosini tuzatish uchun)
+    spelling: dict  # imlo kaliti -> shu kalitli so'zlar ro'yxati
 
 
 @dataclass
@@ -77,13 +83,20 @@ def build_index():
         .values_list("id", "document_id", "embedding", "text_norm")
     )
     vectors = [np.frombuffer(row[2], dtype=np.float32) for row in rows]
-    chunk_stems = [{stem(token) for token in tokenize(row[3])} for row in rows]
+    words = Counter()
+    chunk_stems = []
+    for row in rows:
+        tokens = tokenize(row[3])
+        words.update(tokens)
+        chunk_stems.append({stem(token) for token in tokens})
     return SearchIndex(
         matrix=np.vstack(vectors) if vectors else np.zeros((0, 384), dtype=np.float32),
         chunk_ids=[row[0] for row in rows],
         document_ids=np.array([row[1] for row in rows]),
         chunk_stems=chunk_stems,
         idf=compute_idf(chunk_stems),
+        words=words,
+        spelling=build_spelling_index(words),
     )
 
 
@@ -94,6 +107,75 @@ def get_index():
             _cache["index"] = build_index()
             _cache["key"] = key
         return _cache["index"]
+
+
+# ---------- Imlo xatosini tuzatish ----------
+
+def spelling_key(word):
+    """So'zning imlo kaliti: apostrofsiz, x = h, qo'sh harflar bitta ("xaqqi" -> "haqi", "ta'til" -> "tatil").
+
+    Kaliti bir xil so'zlar bir xil so'z deb hisoblanadi: foydalanuvchilar ko'pincha shu xatolarni qiladi.
+    """
+    word = word.replace("'", "").replace("x", "h")
+    return re.sub(r"(.)\1+", r"\1", word)
+
+
+def build_spelling_index(words):
+    """imlo kaliti -> so'zlar ro'yxati (faqat hujjatda yetarlicha uchragan so'zlar)."""
+    spelling = {}
+    for word, count in words.items():
+        if count >= MIN_WORD_FREQUENCY:
+            spelling.setdefault(spelling_key(word), []).append(word)
+    return spelling
+
+
+def within_one_edit(first, second):
+    """Ikki so'z orasida 1 tadan ko'p bo'lmagan harf almashgan, qo'shilgan yoki tushib qolganmi."""
+    if first == second:
+        return True
+    if abs(len(first) - len(second)) > 1:
+        return False
+    if len(first) > len(second):
+        first, second = second, first
+    for position, letter in enumerate(first):
+        if letter != second[position]:
+            rest_first = first[position + 1:] if len(first) == len(second) else first[position:]
+            return rest_first == second[position + 1:]
+    return True  # first - second ning boshi, oxirida 1 ta qo'shimcha harf
+
+
+def find_correction(word, index):
+    """Hujjatda yo'q so'z uchun eng yaqin mavjud so'z (topilmasa None)."""
+    key = spelling_key(word)
+    same_key = index.spelling.get(key)
+    if same_key:
+        return max(same_key, key=lambda candidate: index.words[candidate])
+    if len(key) < MIN_LENGTH_FOR_ONE_TYPO:
+        return None  # qisqa so'zda 1 harf farq boshqa so'z bo'lib qoladi ("qancha" -> "barcha")
+    near = [
+        candidate
+        for other_key, candidates in index.spelling.items()
+        if abs(len(other_key) - len(key)) <= 1 and within_one_edit(other_key, key)
+        for candidate in candidates
+    ]
+    return max(near, key=lambda candidate: index.words[candidate]) if near else None
+
+
+def correct_query(query, index):
+    """So'rovdagi hujjatda uchramaydigan so'zlarni eng yaqin mavjud so'zga almashtiradi.
+
+    Tegilmaydigan so'zlar: hujjatda bor (qo'shimchali shakli ham), qisqa, raqamli va apostrofi
+    bor so'zlar (foydalanuvchi uni ataylab yozgan: "o'yin" ni "oyin" ga almashtirmaymiz).
+    """
+    def fix(match):
+        word = normalize_for_index(match.group())
+        if len(word) < MIN_WORD_LENGTH_FOR_CORRECTION or any(char.isdigit() for char in word) or "'" in word:
+            return match.group()
+        if stem(word) in index.idf or word in index.words:
+            return match.group()
+        return find_correction(word, index) or match.group()
+
+    return WORD_RE.sub(fix, query)
 
 
 # ---------- Foiz hisoblash ----------
@@ -258,3 +340,11 @@ def search(query, top_k=None, document_ids=None):
         if len(results) == top_k:
             break
     return results
+
+
+def search_with_correction(query, top_k=None, document_ids=None):
+    """Imlo xatosini tuzatib qidiradi. (natijalar, tuzatilgan so'rov yoki None) qaytaradi."""
+    corrected = correct_query(query, get_index())
+    if corrected == query:
+        return search(query, top_k, document_ids), None
+    return search(corrected, top_k, document_ids), corrected

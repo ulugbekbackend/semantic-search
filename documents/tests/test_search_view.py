@@ -33,3 +33,14 @@ class SearchViewTest(SearchTestCase):
 
     def test_post_is_not_allowed(self):
         self.assertEqual(self.client.post(reverse("documents:search")).status_code, 405)
+
+    def test_typo_is_corrected_and_reported(self):
+        add_document("kitob", [(1, "ish haqi hisoblash tartibi", EXACT), (2, "ish haqi maosh tartibi", EXACT)])
+        data = self.client.get(reverse("documents:search"), {"q": "ish xaqqi"}).json()
+        self.assertEqual(data["corrected_query"], "ish haqi")
+        self.assertTrue(data["results"])
+
+    def test_no_correction_gives_null(self):
+        add_document("kitob", [(1, "ish haqi hisoblash", EXACT)])
+        data = self.client.get(reverse("documents:search"), {"q": "ish haqi"}).json()
+        self.assertIsNone(data["corrected_query"])
