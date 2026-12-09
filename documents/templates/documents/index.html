@@ -15,6 +15,15 @@
              placeholder="Nimani qidiryapsiz? Masalan: yillik ta'til necha kun">
       <button type="submit">Qidirish</button>
     </form>
+    <div id="search-history" class="search-history"></div>
+    {% if ready_documents|length > 1 %}
+    <fieldset id="doc-filter" class="doc-filter">
+      <legend>Qaysi hujjatlardan qidirilsin</legend>
+      {% for doc in ready_documents %}
+      <label><input type="checkbox" value="{{ doc.id }}" checked> {{ doc.title }}</label>
+      {% endfor %}
+    </fieldset>
+    {% endif %}
     <p id="search-message" class="search-message" hidden></p>
     <ol id="results" class="results"></ol>
 
@@ -43,6 +52,10 @@
             <td class="pages">{{ doc.page_count|default:"—" }}</td>
             <td><span class="badge badge-{{ doc.status }}" title="{{ doc.error_message }}">{{ doc.status_text }}</span></td>
             <td>
+              <form class="reindex" method="post" action="{% url 'documents:reindex' doc.id %}"{% if doc.status != 'failed' %} hidden{% endif %}>
+                {% csrf_token %}
+                <button type="submit" class="link-button">Qayta indekslash</button>
+              </form>
               <form method="post" action="{% url 'documents:delete' doc.id %}"
                     onsubmit="return confirm('Hujjat o\'chirilsinmi?')">
                 {% csrf_token %}

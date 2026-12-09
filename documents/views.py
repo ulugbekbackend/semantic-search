@@ -6,7 +6,7 @@ from django.shortcuts import get_object_or_404, redirect
 from django.views import View
 from django.views.generic import ListView
 
-from .forms import validate_pdf
+from .forms import calculate_sha256, validate_pdf
 from .models import Document
 from .services.search import search
 
@@ -22,6 +22,7 @@ class IndexView(ListView):
     def get_context_data(self, **kwargs):
         context = super().get_context_data(**kwargs)
         context["errors"] = self.errors
+        context["ready_documents"] = [doc for doc in context["documents"] if doc.status == Document.READY]
         return context
 
 
@@ -41,8 +42,13 @@ class UploadView(IndexView):
             except ValidationError as error:
                 errors.append(error.message)
                 continue
+            file_hash = calculate_sha256(uploaded)
+            duplicate = Document.objects.filter(file_hash=file_hash).first()
+            if duplicate:
+                errors.append(f"{uploaded.name}: bu fayl allaqachon yuklangan ({duplicate.title}).")
+                continue
             title = uploaded.name.rsplit(".", 1)[0]
-            Document.objects.create(title=title, file=uploaded)
+            Document.objects.create(title=title, file=uploaded, file_hash=file_hash)
         if errors:
             self.errors = errors
             return self.get(request)
@@ -52,6 +58,16 @@ class UploadView(IndexView):
 class DeleteView(View):
     def post(self, request, pk):
         get_object_or_404(Document, pk=pk).delete()
+        return redirect("documents:index")
+
+
+class ReindexView(View):
+    """Xato bilan tugagan hujjatni qayta navbatga qo'yadi (worker uni yana indekslaydi)."""
+
+    def post(self, request, pk):
+        document = get_object_or_404(Document, pk=pk)
+        if document.status == Document.FAILED:
+            Document.objects.filter(pk=pk).update(status=Document.PENDING, progress=0, error_message="")
         return redirect("documents:index")
 
 

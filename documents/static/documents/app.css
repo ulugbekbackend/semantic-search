@@ -59,3 +59,15 @@ h1 { margin-bottom: 24px; }
 .score-high { background: #dff5e1; color: #1c6b2a; }
 .score-medium { background: #fff4d6; color: #8a6100; }
 .score-low { background: #eef0f2; color: #52606d; }
+
+.search-history { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 12px; }
+.history-item { border: 1px solid #d3d9e0; background: #fff; border-radius: 14px; padding: 3px 12px; font-size: 14px; color: #3e4c59; cursor: pointer; }
+.history-item:hover { background: #eef4ff; }
+
+.doc-filter { border: 1px solid #e1e4e8; border-radius: 8px; margin: 0 0 12px; padding: 8px 14px 10px; background: #fff; }
+.doc-filter legend { font-size: 14px; color: #52606d; padding: 0 6px; }
+.doc-filter label { display: inline-block; margin-right: 16px; }
+
+.link-button { border: 0; background: none; color: #1f4fbf; cursor: pointer; margin-right: 12px; }
+.reindex, .documents form { display: inline; }
+.reindex[hidden] { display: none; }

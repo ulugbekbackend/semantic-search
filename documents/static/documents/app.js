@@ -28,6 +28,7 @@ async function refreshStatus() {
     badge.textContent = doc.text;
     badge.className = `badge badge-${doc.status}`;
     badge.title = doc.error;  // xato bo'lsa, sababi sichqoncha ustida ko'rinadi
+    row.querySelector(".reindex").hidden = doc.status !== "failed";  // "Qayta indekslash" faqat xatoda
   }
 }
 setInterval(refreshStatus, 2000);
@@ -87,19 +88,70 @@ function makeResultCard(result) {
   return item;
 }
 
+// Tanlangan hujjatlar id'lari. Hammasi tanlangan bo'lsa, bo'sh ro'yxat (ya'ni filtrsiz) qaytadi.
+function selectedDocumentIds() {
+  const boxes = [...document.querySelectorAll("#doc-filter input")];
+  const checked = boxes.filter((box) => box.checked);
+  return checked.length === boxes.length ? [] : checked.map((box) => box.value);
+}
+
+// Qidiruv tarixi: oxirgi 5 ta so'rov brauzerda (localStorage) saqlanadi.
+const HISTORY_KEY = "searchHistory";
+const HISTORY_SIZE = 5;
+const historyBox = document.getElementById("search-history");
+
+function loadHistory() {
+  try {
+    return JSON.parse(localStorage.getItem(HISTORY_KEY) || "[]");
+  } catch {
+    return [];  // tarix buzilgan bo'lsa, bo'sh deb hisoblaymiz
+  }
+}
+
+function saveToHistory(query) {
+  const history = [query, ...loadHistory().filter((item) => item !== query)].slice(0, HISTORY_SIZE);
+  localStorage.setItem(HISTORY_KEY, JSON.stringify(history));
+  renderHistory();
+}
+
+function renderHistory() {
+  const buttons = loadHistory().map((query) => {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "history-item";
+    button.textContent = query;
+    button.addEventListener("click", () => {
+      searchInput.value = query;
+      searchForm.requestSubmit();
+    });
+    return button;
+  });
+  historyBox.replaceChildren(...buttons);
+}
+
 async function runSearch(event) {
   event.preventDefault();
   const query = searchInput.value.trim();
   resultsList.replaceChildren();
+  const boxes = document.querySelectorAll("#doc-filter input");
+  if (boxes.length && ![...boxes].some((box) => box.checked)) {
+    showMessage("Kamida bitta hujjatni tanlang.");
+    return;
+  }
   showMessage("Qidirilmoqda…");
-  const response = await fetch(`${window.SEARCH_URL}?q=${encodeURIComponent(query)}`);
+  let url = `${window.SEARCH_URL}?q=${encodeURIComponent(query)}`;
+  const ids = selectedDocumentIds();
+  if (ids.length) url += `&docs=${ids.join(",")}`;
+  const response = await fetch(url);
   const data = await response.json();
   if (!response.ok) {
     showMessage(data.error);
     return;
   }
+  saveToHistory(query);
   showMessage(data.message || `${data.results.length} ta natija (${data.took_ms} ms)`);
   resultsList.append(...data.results.map(makeResultCard));
 }
 
 searchForm.addEventListener("submit", runSearch);
+renderHistory();

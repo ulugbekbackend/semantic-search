@@ -1,3 +1,5 @@
+import hashlib
+
 from django.conf import settings
 from django.core.exceptions import ValidationError
 
@@ -12,3 +14,11 @@ def validate_pdf(uploaded_file):
     uploaded_file.seek(0)
     if header != b"%PDF-":
         raise ValidationError(f"{uploaded_file.name}: bu haqiqiy PDF fayl emas.")
+
+
+def calculate_sha256(uploaded_file):
+    """Fayl mazmunining SHA-256 hash'i: nomi boshqa bo'lsa ham bir xil fayl bir xil hash beradi."""
+    digest = hashlib.sha256()
+    for part in uploaded_file.chunks():
+        digest.update(part)
+    return digest.hexdigest()

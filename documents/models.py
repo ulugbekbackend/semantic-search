@@ -17,6 +17,7 @@ class Document(models.Model):
 
     title = models.CharField(max_length=255)
     file = models.FileField(upload_to="pdfs/")
+    file_hash = models.CharField(max_length=64, blank=True, db_index=True)  # SHA-256: bir xil fayl ikki marta yuklanmasligi uchun
     uploaded_at = models.DateTimeField(auto_now_add=True)
     status = models.CharField(max_length=20, choices=STATUS_CHOICES, default=PENDING)
     page_count = models.PositiveIntegerField(default=0)
