@@ -1,3 +1,5 @@
+import time
+
 from django.core.exceptions import ValidationError
 from django.http import FileResponse, Http404, JsonResponse
 from django.shortcuts import get_object_or_404, redirect
@@ -6,6 +8,7 @@ from django.views.generic import ListView
 
 from .forms import validate_pdf
 from .models import Document
+from .services.search import search
 
 
 class IndexView(ListView):
@@ -79,3 +82,32 @@ class PdfFileView(View):
         except FileNotFoundError:
             raise Http404("PDF fayl diskda topilmadi")
         return FileResponse(pdf, content_type="application/pdf")
+
+
+class SearchView(View):
+    """Qidiruv: GET /search/?q=so'rov&docs=1,3 -> JSON (docs ixtiyoriy: faqat shu hujjatlardan qidirish)."""
+
+    def get(self, request):
+        query = request.GET.get("q", "").strip()
+        if len(query) < 2:
+            return JsonResponse({"error": "So'rov kamida 2 ta belgidan iborat bo'lsin."}, status=400)
+        if not Document.objects.filter(status=Document.READY).exists():
+            return JsonResponse({"results": [], "message": "Hali qidiruvga tayyor hujjat yo'q. Avval PDF yuklang."})
+
+        document_ids = [int(item) for item in request.GET.get("docs", "").split(",") if item.isdigit()]
+        started = time.perf_counter()
+        results = search(query, document_ids=document_ids or None)
+        took_ms = round((time.perf_counter() - started) * 1000)
+        return JsonResponse({"results": [self.serialize(result) for result in results], "took_ms": took_ms})
+
+    @staticmethod
+    def serialize(result):
+        return {
+            "document_id": result.document_id,
+            "title": result.title,
+            "page": result.page,
+            "snippet": [[text, marked] for text, marked in result.snippet],
+            "score_pct": result.score_pct,
+            "dense": result.dense,
+            "lexical": result.lexical,
+        }

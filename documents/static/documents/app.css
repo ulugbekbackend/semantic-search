@@ -42,3 +42,20 @@ h1 { margin-bottom: 24px; }
 .delete { border: 0; background: none; color: #c0392b; cursor: pointer; }
 .error { color: #c0392b; }
 .empty { color: #7b8794; text-align: center; }
+
+.search-form { display: flex; gap: 8px; margin-bottom: 12px; }
+.search-form input { flex: 1; padding: 14px 16px; font-size: 18px; border: 1px solid #b8c0cc; border-radius: 8px; }
+.search-form button { padding: 0 24px; font-size: 16px; border: 0; border-radius: 8px; background: #2f6fed; color: #fff; cursor: pointer; }
+.search-message { color: #52606d; margin: 0 0 12px; }
+
+.results { list-style: none; padding: 0; margin: 0 0 32px; }
+.result { background: #fff; border: 1px solid #e1e4e8; border-radius: 8px; padding: 14px 18px; margin-bottom: 10px; }
+.result-header { display: flex; justify-content: space-between; align-items: center; gap: 12px; }
+.result-header a { font-weight: 600; color: #1f4fbf; text-decoration: none; }
+.snippet { margin: 8px 0 0; line-height: 1.5; }
+.snippet mark { background: #ffe58a; }
+
+.score { padding: 3px 10px; border-radius: 12px; font-weight: 600; font-size: 14px; cursor: help; }
+.score-high { background: #dff5e1; color: #1c6b2a; }
+.score-medium { background: #fff4d6; color: #8a6100; }
+.score-low { background: #eef0f2; color: #52606d; }

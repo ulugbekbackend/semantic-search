@@ -31,3 +31,75 @@ async function refreshStatus() {
   }
 }
 setInterval(refreshStatus, 2000);
+
+// Qidiruv: so'rovni serverga yuborib, natijalarni kartalar ko'rinishida chiqaradi.
+const searchForm = document.getElementById("search-form");
+const searchInput = document.getElementById("search-input");
+const searchMessage = document.getElementById("search-message");
+const resultsList = document.getElementById("results");
+
+function showMessage(text) {
+  searchMessage.textContent = text;
+  searchMessage.hidden = !text;
+}
+
+// Foiz rangi: 70+ yashil, 40-70 sariq, 40 dan kam kulrang
+function scoreClass(percent) {
+  if (percent >= 70) return "score-high";
+  if (percent >= 40) return "score-medium";
+  return "score-low";
+}
+
+function makeSnippet(parts) {
+  const paragraph = document.createElement("p");
+  paragraph.className = "snippet";
+  for (const [text, marked] of parts) {
+    if (marked) {
+      const mark = document.createElement("mark");
+      mark.textContent = text;
+      paragraph.append(mark);
+    } else {
+      paragraph.append(text);
+    }
+  }
+  return paragraph;
+}
+
+function makeResultCard(result) {
+  const item = document.createElement("li");
+  item.className = "result";
+
+  const header = document.createElement("div");
+  header.className = "result-header";
+
+  const link = document.createElement("a");
+  link.href = `${window.FILE_URL.replace("/0/", `/${result.document_id}/`)}#page=${result.page}`;
+  link.target = "_blank";
+  link.textContent = `${result.title}, ${result.page}-sahifa`;
+
+  const badge = document.createElement("span");
+  badge.className = `score ${scoreClass(result.score_pct)}`;
+  badge.textContent = `${result.score_pct}%`;
+  badge.title = `ma'no: ${result.dense} · so'z mosligi: ${Math.round(result.lexical * 100)}%`;
+
+  header.append(link, badge);
+  item.append(header, makeSnippet(result.snippet));
+  return item;
+}
+
+async function runSearch(event) {
+  event.preventDefault();
+  const query = searchInput.value.trim();
+  resultsList.replaceChildren();
+  showMessage("Qidirilmoqda…");
+  const response = await fetch(`${window.SEARCH_URL}?q=${encodeURIComponent(query)}`);
+  const data = await response.json();
+  if (!response.ok) {
+    showMessage(data.error);
+    return;
+  }
+  showMessage(data.message || `${data.results.length} ta natija (${data.took_ms} ms)`);
+  resultsList.append(...data.results.map(makeResultCard));
+}
+
+searchForm.addEventListener("submit", runSearch);

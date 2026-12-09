@@ -10,6 +10,14 @@
   <main class="container">
     <h1>Hujjatlardan qidiruv</h1>
 
+    <form id="search-form" class="search-form">
+      <input id="search-input" type="search" name="q" autofocus autocomplete="off"
+             placeholder="Nimani qidiryapsiz? Masalan: yillik ta'til necha kun">
+      <button type="submit">Qidirish</button>
+    </form>
+    <p id="search-message" class="search-message" hidden></p>
+    <ol id="results" class="results"></ol>
+
     <section class="panel">
       <h2>Hujjatlar</h2>
 
@@ -51,7 +59,11 @@
     </section>
   </main>
 
-  <script>window.STATUS_URL = "{% url 'documents:status' %}";</script>
+  <script>
+    window.STATUS_URL = "{% url 'documents:status' %}";
+    window.SEARCH_URL = "{% url 'documents:search' %}";
+    window.FILE_URL = "{% url 'documents:file' 0 %}";  // 0 o'rniga hujjat id qo'yiladi
+  </script>
   <script src="{% static 'documents/app.js' %}"></script>
 </body>
 </html>
