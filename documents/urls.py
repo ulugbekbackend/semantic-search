@@ -1,9 +1,13 @@
 from django.urls import path
 
-from . import views
+from .views import DeleteView, IndexView, PdfFileView, StatusView, UploadView
 
 app_name = "documents"
 
 urlpatterns = [
-    path("", views.index, name="index"),
+    path("", IndexView.as_view(), name="index"),
+    path("documents/upload/", UploadView.as_view(), name="upload"),
+    path("documents/status/", StatusView.as_view(), name="status"),
+    path("documents/<int:pk>/delete/", DeleteView.as_view(), name="delete"),
+    path("documents/<int:pk>/file/", PdfFileView.as_view(), name="file"),
 ]

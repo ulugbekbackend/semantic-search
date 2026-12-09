@@ -10,3 +10,35 @@ body {
   margin: 0 auto;
   padding: 48px 16px;
 }
+
+h1 { margin-bottom: 24px; }
+
+.panel {
+  background: #fff;
+  border: 1px solid #e1e4e8;
+  border-radius: 8px;
+  padding: 24px;
+}
+
+.drop-zone {
+  display: block;
+  padding: 28px;
+  border: 2px dashed #b8c0cc;
+  border-radius: 8px;
+  text-align: center;
+  color: #52606d;
+  cursor: pointer;
+}
+.drop-zone.drag-over { border-color: #2f6fed; background: #eef4ff; }
+
+.documents { width: 100%; border-collapse: collapse; margin-top: 20px; }
+.documents th, .documents td { text-align: left; padding: 10px 8px; border-bottom: 1px solid #eef0f2; }
+
+.badge { padding: 3px 10px; border-radius: 12px; font-size: 14px; background: #eef0f2; }
+.badge-processing { background: #fff4d6; }
+.badge-ready { background: #dff5e1; }
+.badge-failed { background: #fde0e0; }
+
+.delete { border: 0; background: none; color: #c0392b; cursor: pointer; }
+.error { color: #c0392b; }
+.empty { color: #7b8794; text-align: center; }
