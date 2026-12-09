@@ -16,10 +16,18 @@ dropZone.addEventListener("drop", (event) => {
   form.submit();
 });
 
-// Holat: har 2 soniyada serverdan so'rab, jadval qatorlarini yangilaydi.
+// Holat: navbatda yoki indekslanayotgan hujjat bor ekan, har 2 soniyada serverdan so'rab jadvalni yangilaydi.
+// Hamma hujjat tayyor (yoki xato) bo'lgach so'rash to'xtaydi; yuklash/qayta indekslashda sahifa qayta yuklanib, yana boshlanadi.
+const STATUS_INTERVAL = 2000;
+
 async function refreshStatus() {
-  const response = await fetch(window.STATUS_URL);
-  const data = await response.json();
+  let data;
+  try {
+    data = await (await fetch(window.STATUS_URL)).json();
+  } catch {
+    setTimeout(refreshStatus, STATUS_INTERVAL);  // server vaqtincha javob bermadi: keyinroq yana urinamiz
+    return;
+  }
   for (const doc of data.documents) {
     const row = document.querySelector(`tr[data-id="${doc.id}"]`);
     if (!row) continue;
@@ -30,8 +38,10 @@ async function refreshStatus() {
     badge.title = doc.error;  // xato bo'lsa, sababi sichqoncha ustida ko'rinadi
     row.querySelector(".reindex").hidden = doc.status !== "failed";  // "Qayta indekslash" faqat xatoda
   }
+  const busy = data.documents.some((doc) => doc.status === "pending" || doc.status === "processing");
+  if (busy) setTimeout(refreshStatus, STATUS_INTERVAL);
 }
-setInterval(refreshStatus, 2000);
+refreshStatus();
 
 // Qidiruv: so'rovni serverga yuborib, natijalarni kartalar ko'rinishida chiqaradi.
 const searchForm = document.getElementById("search-form");
