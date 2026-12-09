@@ -1,0 +1,27 @@
+name: semantic-search
+
+services:
+  # Bitta konteyner: gunicorn (web) va indekslash worker'i bir xil fayllarni ishlatadi.
+  web:
+    build: .
+    image: semantic-search:latest
+    container_name: semantic-search-web
+    env_file: .env
+    # Ishga tushganda: migratsiya, statik fayllar, fonda worker, keyin gunicorn.
+    # - umask 000: konteyner (root) yaratgan db.sqlite3 va media/ ni host'da oddiy foydalanuvchi ham o'chira oladi.
+    # - collectstatic shu yerda ham kerak: loyiha papkasi ulanganda image ichidagi staticfiles/ yopilib qoladi
+    #   (Dockerfile'dagisi image compose'siz ishlatilgan holat uchun).
+    # - worker sikl ichida: biror sabab bilan to'xtasa (masalan xotira tugasa), 5 soniyadan keyin qayta ishga tushadi.
+    command: >
+      sh -c "umask 000
+      && python manage.py migrate --noinput
+      && python manage.py collectstatic --noinput
+      && (while true; do python manage.py run_worker; echo 'Worker qayta ishga tushirilmoqda'; sleep 5; done &)
+      && exec gunicorn config.wsgi:application --bind 0.0.0.0:8000 --workers 1 --threads 4 --timeout 120"
+    ports:
+      - "${APP_PORT:-8000}:8000"
+    volumes:
+      # Loyiha papkasi ulanadi: db.sqlite3, media/ va staticfiles/ oddiy Django loyihasidagidek
+      # manage.py yonida o'zi hosil bo'ladi (oldindan fayl yaratish shart emas)
+      - .:/app
+    restart: unless-stopped

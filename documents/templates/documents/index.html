@@ -1,0 +1,82 @@
+{% load static %}<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Hujjatlardan qidiruv</title>
+  <link rel="stylesheet" href="{% static 'documents/app.css' %}">
+</head>
+<body>
+  <main class="container">
+    <h1>Hujjatlardan qidiruv</h1>
+
+    <form id="search-form" class="search-form">
+      <input id="search-input" type="search" name="q" autofocus autocomplete="off"
+             placeholder="Nimani qidiryapsiz? Masalan: yillik ta'til necha kun">
+      <button type="submit">Qidirish</button>
+    </form>
+    <div id="search-history" class="search-history"></div>
+    {% if ready_documents|length > 1 %}
+    <fieldset id="doc-filter" class="doc-filter">
+      <legend>Qaysi hujjatlardan qidirilsin</legend>
+      {% for doc in ready_documents %}
+      <label><input type="checkbox" value="{{ doc.id }}" checked> {{ doc.title }}</label>
+      {% endfor %}
+    </fieldset>
+    {% endif %}
+    <p id="search-message" class="search-message" hidden></p>
+    <ol id="results" class="results"></ol>
+
+    <section class="panel">
+      <h2>Hujjatlar</h2>
+
+      {% for error in errors %}<p class="error">{{ error }}</p>{% endfor %}
+
+      <form id="upload-form" method="post" action="{% url 'documents:upload' %}" enctype="multipart/form-data">
+        {% csrf_token %}
+        <label id="drop-zone" class="drop-zone">
+          PDF fayllarni shu yerga tashlang yoki tanlash uchun bosing
+          <input id="file-input" type="file" name="files" accept=".pdf,application/pdf" multiple hidden>
+        </label>
+      </form>
+
+      {% if documents %}
+      <table class="documents">
+        <thead>
+          <tr><th>Nomi</th><th>Sahifalar</th><th>Holat</th><th></th></tr>
+        </thead>
+        <tbody>
+          {% for doc in documents %}
+          <tr data-id="{{ doc.id }}">
+            <td><a href="{% url 'documents:file' doc.id %}" target="_blank">{{ doc.title }}</a></td>
+            <td class="pages">{{ doc.page_count|default:"—" }}</td>
+            <td><span class="badge badge-{{ doc.status }}" title="{{ doc.error_message }}">{{ doc.status_text }}</span></td>
+            <td>
+              <form class="reindex" method="post" action="{% url 'documents:reindex' doc.id %}"{% if doc.status != 'failed' %} hidden{% endif %}>
+                {% csrf_token %}
+                <button type="submit" class="link-button">Qayta indekslash</button>
+              </form>
+              <form method="post" action="{% url 'documents:delete' doc.id %}"
+                    onsubmit="return confirm('Hujjat o\'chirilsinmi?')">
+                {% csrf_token %}
+                <button type="submit" class="delete">O'chirish</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+      {% else %}
+      <p class="empty">Hali hujjat yuklanmagan.</p>
+      {% endif %}
+    </section>
+  </main>
+
+  <script>
+    window.STATUS_URL = "{% url 'documents:status' %}";
+    window.SEARCH_URL = "{% url 'documents:search' %}";
+    window.FILE_URL = "{% url 'documents:file' 0 %}";  // 0 o'rniga hujjat id qo'yiladi
+  </script>
+  <script src="{% static 'documents/app.js' %}"></script>
+</body>
+</html>
