@@ -1,0 +1,16 @@
+.git
+.gitignore
+.env
+venv/
+media/
+docs/
+hujjatlar/
+assets/
+PLAN.md
+CLAUDE.md
+.claude/
+__pycache__/
+*.py[cod]
+*.sqlite3
+staticfiles/
+models/
