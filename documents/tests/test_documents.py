@@ -19,7 +19,7 @@ class DocumentViewsTest(TestCase):
     def test_upload_creates_pending_document(self):
         self.upload()
         doc = Document.objects.get()
-        self.assertEqual(doc.title, "kitob")
+        self.assertEqual(doc.title, "kitob.pdf")  # natijada fayl nomi aynan ko'rinadi
         self.assertEqual(doc.status, Document.PENDING)
 
     def test_upload_rejects_non_pdf_extension(self):
@@ -93,7 +93,7 @@ class DocumentViewsTest(TestCase):
         self.upload(name="tayyor.pdf")
         self.upload(name="navbatda.pdf", content=PDF_BYTES + b"\n% boshqa")
         self.upload(name="yana-tayyor.pdf", content=PDF_BYTES + b"\n% uchinchi")
-        Document.objects.exclude(title="navbatda").update(status=Document.READY)
+        Document.objects.exclude(title="navbatda.pdf").update(status=Document.READY)
         html = self.client.get(reverse("documents:index")).content.decode()
         filter_html = html[html.index('id="doc-filter"'):html.index("</fieldset>")]
         self.assertIn("tayyor", filter_html)

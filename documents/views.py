@@ -47,8 +47,8 @@ class UploadView(IndexView):
             if duplicate:
                 errors.append(f"{uploaded.name}: bu fayl allaqachon yuklangan ({duplicate.title}).")
                 continue
-            title = uploaded.name.rsplit(".", 1)[0]
-            Document.objects.create(title=title, file=uploaded, file_hash=file_hash)
+            # Natijada foydalanuvchi o'zi yuklagan fayl nomini aynan ko'radi (.pdf bilan)
+            Document.objects.create(title=uploaded.name, file=uploaded, file_hash=file_hash)
         if errors:
             self.errors = errors
             return self.get(request)
