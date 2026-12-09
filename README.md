@@ -34,7 +34,7 @@ docker compose up --build
 Ilova `http://localhost:8000` da ochiladi. Birinchi build bir necha daqiqa oladi (modelni yuklaydi), keyingilari tez.
 
 - Boshqa port kerak bo'lsa, `.env` ga `APP_PORT=8080` qo'shing.
-- Fonda ishlatish: `docker compose up -d --build`. To'xtatish: `docker compose down`.
+- Fonda ishlatish: `docker compose up -d --build`. To'xtatish: `docker compose down`. Server qayta yonganda konteyner o'zi ko'tariladi (`restart: unless-stopped`, Docker xizmati yoqilgan bo'lsa); indekslovchi jarayon to'xtab qolsa, u ham o'zi qayta ishga tushadi.
 - Loyiha papkasi konteynerga ulanadi, shuning uchun baza (`db.sqlite3`) va yuklangan PDF'lar (`media/`) oddiy Django loyihasidagidek host'da `manage.py` yonida saqlanadi, ularni oldindan yaratish shart emas. To'liq tozalash: `docker compose down`, so'ng `rm -rf media db.sqlite3` (keyingi ishga tushirishda qayta yaratiladi).
 - Testlar: `docker compose run --rm web python manage.py test`.
 
@@ -285,7 +285,7 @@ Zaif so'rovlar: *xodimni ishdan bo'shatish tartibi* (to'g'ri 83–98-sahifalar t
 - **Xotira.** Model ikkita jarayonda (web va worker) yuklanadi, jami taxminan 2.4 GiB RAM. Docker image ~2.5 GB (model to'liq aniqlikda, 470 MB). Yaxshilash: kvantlangan model (~120 MB) yoki embedding'ni bitta jarayonda qilish.
 - **Hajm.** Hozirgi usul (barcha vektorlarni ko'paytirish) ~100 mingdan ortiq chunkdan keyin sekinlashadi. Yaxshilash: pgvector (HNSW) yoki FAISS.
 - **Dublikat tekshiruvi** faqat aynan bir xil fayl uchun (SHA-256). Biroz boshqacha tahrirdagi bir xil kitob ikki marta yuklanishi mumkin.
-- **Xavfsizlik.** Kirish (login) yo'q, ilova ishonchli tarmoq uchun mo'ljallangan. Ommaviy server uchun autentifikatsiya, HTTPS va `ALLOWED_HOSTS` ni cheklash kerak.
+- **Xavfsizlik.** Kirish (login) yo'q, ilova ishonchli tarmoq uchun mo'ljallangan. Ommaviy server uchun autentifikatsiya, HTTPS va `ALLOWED_HOSTS` ni cheklash kerak. Docker'da konteyner fayllarni `umask 000` bilan yaratadi (host'da oddiy foydalanuvchi ham o'chira olishi uchun), ya'ni `db.sqlite3` va `media/` serverdagi boshqa foydalanuvchilar uchun ham yozishga ochiq; umumiy serverda konteynerni o'z foydalanuvchingiz nomidan (`user:`) ishga tushirgan ma'qul.
 
 ## Sozlamalar
 
