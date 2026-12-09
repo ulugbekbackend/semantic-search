@@ -142,8 +142,15 @@ async function runSearch(event) {
   let url = `${window.SEARCH_URL}?q=${encodeURIComponent(query)}`;
   const ids = selectedDocumentIds();
   if (ids.length) url += `&docs=${ids.join(",")}`;
-  const response = await fetch(url);
-  const data = await response.json();
+  let response, data;
+  try {
+    response = await fetch(url);
+    data = await response.json();
+  } catch {
+    // tarmoq uzildi yoki server JSON o'rniga xato sahifasini qaytardi (masalan 500)
+    showMessage("Qidiruvda xatolik yuz berdi. Birozdan keyin qayta urinib ko'ring.");
+    return;
+  }
   if (!response.ok) {
     showMessage(data.error);
     return;
