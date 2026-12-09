@@ -2,6 +2,7 @@ import tempfile
 from unittest import mock
 
 import numpy as np
+import pytesseract
 from django.core.files.base import ContentFile
 from django.test import TestCase, override_settings
 
@@ -68,6 +69,38 @@ class IndexerTest(TestCase):
         chunk = document.chunks.get()
         self.assertIn("ish haqi", chunk.text_norm)
         self.assertEqual(len(chunk.embedding), 384 * 4)
+
+    def ocr_missing(self):
+        return mock.patch(
+            "documents.services.pdf_extract.pytesseract.image_to_string",
+            side_effect=pytesseract.TesseractNotFoundError(),
+        )
+
+    def test_blank_page_without_ocr_keeps_document_ready_with_warning(self):
+        document = self.make_pdf_document([PAGE_1, "", PAGE_2])
+        with self.ocr_missing():
+            process_next_document()
+        document.refresh_from_db()
+        self.assertEqual(document.status, Document.READY)
+        self.assertEqual(document.page_count, 3)
+        self.assertEqual(list(document.chunks.values_list("page", flat=True)), [1, 3])
+        self.assertIn("1 ta sahifada", document.error_message)
+        self.assertIn("Tesseract", document.error_message)
+
+    def test_only_scanned_pages_without_ocr_fail_with_hint(self):
+        document = self.make_pdf_document(["", ""])
+        with self.ocr_missing():
+            process_next_document()
+        document.refresh_from_db()
+        self.assertEqual(document.status, Document.FAILED)
+        self.assertIn("matn topilmadi", document.error_message)
+        self.assertIn("Tesseract", document.error_message)
+
+    def test_successful_document_has_no_warning(self):
+        document = self.make_pdf_document([PAGE_1])
+        process_next_document()
+        document.refresh_from_db()
+        self.assertEqual(document.error_message, "")
 
     def test_invalid_pdf_marks_document_failed(self):
         document = self.make_document(b"bu pdf emas")

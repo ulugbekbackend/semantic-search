@@ -91,7 +91,7 @@ Worker ishlamasa, yuklangan hujjat abadiy "Navbatda" holatida qoladi. Boshqa por
 
 **6. Tesseract (OCR), ixtiyoriy**
 
-Faqat skaner qilingan (rasm ko'rinishidagi) sahifalar uchun kerak. Usiz oddiy matnli PDF'lar to'liq ishlaydi, skaner sahifasi bor hujjat esa "Xato" holatiga o'tadi.
+Faqat skaner qilingan (rasm ko'rinishidagi) sahifalar uchun kerak. Usiz matnli sahifalar to'liq ishlaydi; matni yo'q sahifalar (skaner yoki bo'sh sahifa) o'tkazib yuboriladi va hujjat holati ustida ogohlantirish chiqadi. Hujjat butunlay skanerdan iborat bo'lsa, "Xato" holatiga o'tadi.
 
 | Tizim | O'rnatish |
 |---|---|
@@ -142,7 +142,7 @@ Restart=always
 | Sahifa uslubsiz (CSS yo'q) | `.env` da `DEBUG=True` qo'ying yoki `python manage.py collectstatic --noinput` bajaring |
 | Hujjat "Navbatda" da turib qoldi | `run_worker` ishlamayapti: 5-qadamdagi ikkinchi terminalni oching |
 | Hujjat "Xato" (belgi ustiga sichqoncha olib borilsa, sababi chiqadi): model topilmadi | `python manage.py download_model` ni bajaring (yoki `SEARCH_MODEL_DIR` to'g'ri yo'lni ko'rsatsin) |
-| "Xato": Tesseract topilmadi | Hujjatda skaner sahifalari bor, 6-qadamda Tesseract o'rnating va "Qayta indekslash" ni bosing |
+| Ogohlantirish "N ta sahifada matn yo'q va OCR ishlamadi" yoki "Xato: Hujjatda matn topilmadi" | Hujjatda skaner (yoki bo'sh) sahifalar bor va Tesseract o'rnatilmagan. 6-qadamda Tesseract o'rnating, so'ng "Xato" hujjat uchun "Qayta indekslash" ni bosing (tayyor hujjatni esa o'chirib qayta yuklang) |
 | `pip install` xato beradi (`onnxruntime`, `pymupdf`) | Python 3.12 ishlatilayotganini tekshiring: `python --version` |
 | `ModuleNotFoundError` | `venv` faol emas: `source venv/bin/activate` |
 | `Address already in use` | Port band: `runserver 8080` kabi boshqa port bering |

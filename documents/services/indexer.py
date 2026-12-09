@@ -9,6 +9,7 @@ from .pdf_extract import extract_pages
 from .text_norm import normalize_for_index
 
 EXTRACT_SHARE = 40  # foizning dastlabki 40 tasi matn olishga, qolgani embedding'ga ketadi
+OCR_HINT = "Skaner qilingan sahifalarni o'qish uchun Tesseract (uzb, uzb_cyrl) o'rnating."
 
 
 def set_progress(document, percent):
@@ -67,8 +68,9 @@ def index_document(document):
             on_progress=lambda done, total: set_progress(document, int(done / total * EXTRACT_SHARE)),
         )
         chunks = collect_chunks(pages)
+        ocr_failed = sum(page.ocr_failed for page in pages)
         if not chunks:
-            raise ValueError("Hujjatda matn topilmadi.")
+            raise ValueError(("Hujjatda matn topilmadi. " + (OCR_HINT if ocr_failed else "")).strip())
         vectors = embed_with_progress(document, [text for _, text in chunks])
         save_chunks(document, chunks, vectors)
     except Exception as error:
@@ -76,10 +78,13 @@ def index_document(document):
             status=Document.FAILED, error_message=str(error)
         )
         return
+    # Hujjat tayyor, lekin OCR ishlamagan sahifalar haqida ogohlantirish qoladi (holat belgisi ustida ko'rinadi)
+    warning = f"{ocr_failed} ta sahifada matn yo'q va OCR ishlamadi. {OCR_HINT}" if ocr_failed else ""
     Document.objects.filter(pk=document.pk).update(
         status=Document.READY,
         progress=100,
         page_count=len(pages),
         chunk_count=len(chunks),
         ocr_pages=sum(page.ocr for page in pages),
+        error_message=warning,
     )

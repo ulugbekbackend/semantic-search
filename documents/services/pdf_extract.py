@@ -19,6 +19,7 @@ class PageText:
     page_no: int  # 1 dan boshlanadi
     text: str
     ocr: bool  # matn OCR orqali olingan bo'lsa True
+    ocr_failed: bool = False  # OCR kerak edi, lekin ishlamadi (masalan Tesseract o'rnatilmagan)
 
 
 def remove_page_numbers(lines):
@@ -39,10 +40,17 @@ def clean_page_text(text):
 
 
 def ocr_page(page):
-    """Sahifani rasmga aylantirib, Tesseract bilan o'qiydi."""
+    """Sahifani rasmga aylantirib, Tesseract bilan o'qiydi. OCR ishlamasa None qaytaradi.
+
+    Tesseract yoki uning o'zbek tili o'rnatilmagan bo'lsa, bitta sahifa (masalan bo'sh sahifa)
+    butun hujjatni yiqitmasligi kerak: sahifa shunchaki matnsiz qoladi.
+    """
     pixmap = page.get_pixmap(dpi=OCR_DPI)
     image = Image.frombytes("RGB", (pixmap.width, pixmap.height), pixmap.samples)
-    return pytesseract.image_to_string(image, lang=OCR_LANGUAGES)
+    try:
+        return pytesseract.image_to_string(image, lang=OCR_LANGUAGES)
+    except (pytesseract.TesseractNotFoundError, pytesseract.TesseractError):
+        return None
 
 
 def extract_pages(path, on_progress=None):
@@ -54,11 +62,15 @@ def extract_pages(path, on_progress=None):
     with pymupdf.open(path) as document:
         for number, page in enumerate(document, start=1):
             text = clean_page_text(page.get_text())
-            used_ocr = False
+            used_ocr = ocr_failed = False
             if len(text) < MIN_TEXT_LENGTH:
-                text = clean_page_text(ocr_page(page))
-                used_ocr = True
-            pages.append(PageText(page_no=number, text=text, ocr=used_ocr))
+                ocr_text = ocr_page(page)
+                if ocr_text is None:
+                    ocr_failed = True  # PyMuPDF topgan qisqa matn (bo'lsa) qoladi
+                else:
+                    text = clean_page_text(ocr_text)
+                    used_ocr = True
+            pages.append(PageText(page_no=number, text=text, ocr=used_ocr, ocr_failed=ocr_failed))
             if on_progress:
                 on_progress(number, len(document))
     return pages
