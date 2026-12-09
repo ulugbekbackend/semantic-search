@@ -1,0 +1,50 @@
+# Ichki hujjatlar
+docs/
+hujjatlar/
+PLAN.md
+CLAUDE.md
+CLAUDE.local.md
+.claude/
+
+# Maxfiy fayllar
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+secrets/
+
+# Python / Django
+venv/
+.venv/
+__pycache__/
+*.py[cod]
+*.sqlite3
+*.sqlite3-*
+/staticfiles/
+/media/
+
+# Model fayllari (build paytida yuklanadi)
+/models/
+*.onnx
+
+# Test va asboblar
+.pytest_cache/
+.coverage
+htmlcov/
+.mypy_cache/
+.ruff_cache/
+
+# IDE va operatsion tizim
+.idea/
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Yuklangan va hosil bo'lgan fayllar, build qoldiqlari
+*.pdf
+*.log
+*.zip
+*.egg-info/
+dist/
+build/
