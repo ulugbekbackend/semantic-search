@@ -331,6 +331,6 @@ Barchasi `.env` fayliga `NOM=qiymat` ko'rinishida yoziladi (`config/settings.py`
 └── manage.py, db.sqlite3, media/
 ```
 
-**Testlar:** `docker compose run --rm web python manage.py test` (112 ta: matn normalizatsiyasi, chunking, embedder, indekslash, qidiruv, imlo tuzatish, view'lar, OCR).
+**Testlar:** `docker compose run --rm web python manage.py test` (120 ta: matn normalizatsiyasi, chunking, embedder, indekslash, qidiruv, imlo tuzatish, view'lar, OCR, baholash skripti).
 
 **Baholash:** `docker compose exec web python scripts/eval_queries.py --top 3` — `scripts/queries.json` dagi so'rovlarni ishga tushirib, natijani jadval, Recall@10 va MRR ko'rinishida chiqaradi. To'g'ri sahifalar Mehnat kodeksi nusxasiga mos; boshqa hujjat uchun `queries.json` ni o'zgartiring.
