@@ -72,7 +72,7 @@ class ReindexView(View):
 
 
 class StatusView(View):
-    """Barcha hujjatlar holati JSON ko'rinishida (sahifa buni har 2 soniyada so'raydi)."""
+    """Barcha hujjatlar holati JSON ko'rinishida (sahifa buni indekslash davomida har 2 soniyada so'raydi)."""
 
     def get(self, request):
         data = [

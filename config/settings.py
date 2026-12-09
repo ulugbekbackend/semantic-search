@@ -52,7 +52,8 @@ DATABASES = {
         "NAME": BASE_DIR / "db.sqlite3",
         "OPTIONS": {
             "timeout": 20,  # web va worker bitta faylga yozadi
-            # WAL emas: Docker'da faqat db.sqlite3 fayli ulanadi, -wal fayli konteynerda qolib ketardi
+            # WAL emas: WAL baza yonida -wal/-shm yordamchi fayllarini ochadi; oddiy rejim bitta fayl bilan
+            # ishlaydi va bu yuklama uchun yetarli (oldin Docker'da -wal fayli konteynerda qolib, ma'lumot yo'qolgan)
             "init_command": "PRAGMA journal_mode=DELETE;",
         },
     }

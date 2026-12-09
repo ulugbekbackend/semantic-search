@@ -181,7 +181,7 @@ def correct_query(query, index):
 # ---------- Foiz hisoblash ----------
 
 def calibrate(dense):
-    """Kosinus tor oraliqda (≈0.72–0.90) yig'iladi; uni 0..1 ga cho'zamiz."""
+    """Kosinus tor oraliqda yig'iladi (bu modelda ≈0.75–0.88); [LO, HI] oralig'ini 0..1 ga cho'zamiz."""
     low, high = settings.SEARCH_CALIB_LO, settings.SEARCH_CALIB_HI
     return float(np.clip((dense - low) / (high - low), 0, 1))
 
