@@ -1,5 +1,5 @@
 """multilingual-e5-small (ONNX) yordamida matnni vektorga aylantirish. PyTorch ishlatilmaydi."""
-from functools import lru_cache
+import threading
 
 import numpy as np
 import onnxruntime
@@ -67,7 +67,18 @@ class E5Embedder:
         return self._embed([text], QUERY_PREFIX)[0]
 
 
-@lru_cache(maxsize=1)
+_embedder = None
+_lock = threading.Lock()
+
+
 def get_embedder():
-    """Model bir marta yuklanadi va keyin qayta ishlatiladi."""
-    return E5Embedder(settings.SEARCH_MODEL_DIR)
+    """Model bir marta yuklanadi va keyin qayta ishlatiladi.
+
+    Lock kerak: gunicorn bir nechta thread'da ishlaydi; birinchi qidiruvlar bir vaqtda kelsa,
+    lock'siz model (~1 GB xotira) bir necha marta yuklanib ketardi.
+    """
+    global _embedder
+    with _lock:
+        if _embedder is None:
+            _embedder = E5Embedder(settings.SEARCH_MODEL_DIR)
+    return _embedder
