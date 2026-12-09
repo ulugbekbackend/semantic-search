@@ -1,0 +1,24 @@
+{
+  "document": "mehnat kodeksi",
+  "izoh": "expected_pages: to'g'ri javob bo'lgan sahifalar (PDF ochib qo'lda tekshirilgan). Biror sahifa top-10 ga kirsa, so'rov topilgan hisoblanadi.",
+  "queries": [
+    {"text": "o'rtacha oylik maosh qanday hisoblanadi", "type": "sinonim (maosh / ish haqi)", "expected_pages": [142, 143, 144]},
+    {"text": "yillik ta'til necha kun davom etadi", "type": "sinonim (ta'til)", "expected_pages": [122, 123, 124]},
+    {"text": "xodimni ishdan bo'shatish tartibi", "type": "sinonim (bo'shatish = shartnomani bekor qilish)", "expected_pages": [83, 89, 92, 96, 97, 98]},
+    {"text": "homilador ayollar uchun imtiyozlar", "type": "sinonim", "expected_pages": [210, 211, 212, 213, 214]},
+    {"text": "intizomiy jazo turlari", "type": "oddiy ibora", "expected_pages": [172, 173]},
+    {"text": "ishga qabul qilishda sinov muddati qancha bo'ladi", "type": "gap", "expected_pages": [68, 69, 70]},
+    {"text": "maosh", "type": "bitta so'z", "expected_pages": [135, 136, 137, 138, 139, 140, 141, 142, 143, 144, 145, 154]},
+    {"text": "47-modda", "type": "aniq atama / raqam", "expected_pages": [27]},
+    {"text": "ўртача ойлик маош қандай ҳисобланади", "type": "kirill yozuvi", "expected_pages": [142, 143, 144]},
+    {"text": "haftasiga necha soat ishlash mumkin", "type": "sinonim (ish vaqti)", "expected_pages": [105, 106]},
+    {"text": "ortiqcha ishlaganlik uchun qo'shimcha haq", "type": "sinonim (ish vaqtidan tashqari ish)", "expected_pages": [109, 110, 146]}
+  ],
+  "noise": [
+    "futbol o'yini natijasi",
+    "osh tayyorlash retsepti",
+    "kosmik kema uchirildi",
+    "bitcoin narxi tushib ketdi",
+    "ertaga yomg'ir yog'adimi"
+  ]
+}
