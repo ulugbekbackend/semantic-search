@@ -115,7 +115,12 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--top", type=int, default=5, help="Har so'rov uchun nechta natija ko'rsatilsin")
     args = parser.parse_args()
-    sys.stdout.reconfigure(encoding="utf-8")
+    if hasattr(sys.stdout, "reconfigure"):
+        sys.stdout.reconfigure(encoding="utf-8")  # Windows terminalida o'zbekcha/kirill harflar uchun
+
+    if not Document.objects.filter(status=Document.READY).exists():
+        print("Qidiruvga tayyor hujjat yo'q. Avval PDF yuklang va indekslanishini kuting.")
+        return 1
 
     data = json.loads((ROOT / "scripts" / "queries.json").read_text(encoding="utf-8"))
     document_ids = find_document_ids(data.get("document"))
@@ -127,7 +132,8 @@ def main():
         print("\n## Imlo xatosi bo'lgan so'rovlar\n")
         typo_ranks, _ = evaluate_queries(data["typos"], document_ids, args.top)
         print_typo_summary(typo_ranks)
+    return 0
 
 
 if __name__ == "__main__":
-    main()
+    sys.exit(main())
