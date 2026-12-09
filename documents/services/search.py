@@ -317,7 +317,9 @@ def search(query, top_k=None, document_ids=None):
     chunks = Chunk.objects.select_related("document").in_bulk([index.chunk_ids[item[3]] for item in ranked])
     results, kept = [], []
     for score, dense, lexical, position in ranked:
-        chunk = chunks[index.chunk_ids[position]]
+        chunk = chunks.get(index.chunk_ids[position])
+        if chunk is None:
+            continue  # hujjat indeks qurilgandan keyin o'chirilgan (boshqa so'rovda)
         candidate = {
             "document_id": chunk.document_id,
             "page": chunk.page,

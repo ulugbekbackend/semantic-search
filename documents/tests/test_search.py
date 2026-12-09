@@ -130,6 +130,18 @@ class SearchRankingTest(SearchTestCase):
         self.assertEqual([r.title for r in search("so'rov")], ["ikkinchi"])
 
 
+class ConcurrentDeleteTest(SearchTestCase):
+    def test_document_deleted_after_index_was_built_does_not_crash(self):
+        # Indeks qurilgandan keyin (boshqa so'rovda) hujjat o'chirildi: xotiradagi indeks hali uni ko'radi
+        deleted = add_document("ochiriladi", [(1, "matn bir", EXACT)])
+        add_document("qoladi", [(1, "matn ikki", CLOSE)])
+        stale_index = search_module.get_index()
+        deleted.delete()
+        with mock.patch.object(search_module, "get_index", return_value=stale_index):
+            results = search("so'rov")
+        self.assertEqual([r.title for r in results], ["qoladi"])
+
+
 class DuplicateTest(SearchTestCase):
     def test_same_text_on_same_page_is_shown_once(self):
         same = "ish haqi maosh hisoblash tartibi shartnomada yoziladi"
